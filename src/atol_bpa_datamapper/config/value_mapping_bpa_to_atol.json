@@ -294,7 +294,8 @@
                 "BGISEQ-500"
             ],
             "DNBSEQ-T7": [
-                "DNBSEQ-T7"
+                "DNBSEQ-T7",
+                "MGI T7"
             ],
             "DNBSEQ-G400": [
                 "DNBSEQ-G400"
@@ -1700,9 +1701,6 @@
             ],
             "Zimbabwe": [
                 "Zimbabwe"
-            ],
-            "missing": [
-                "missing"
             ],
             "missing: control sample": [
                 "missing: control sample"
