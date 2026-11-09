@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.5.1 (2026-11-09)
+
+### Changes
+
+* Update mapping.
+
+### Other
+
+* Add workflow to readme.
+
+* Add XLSX output.
+
+* Merge pull request #48 from TomHarrop/check-new-packages.
+
+  adding script to find new packages from raw ckan dump of packages
+
+* Logic.
+
+* Integrate package check script into mapper workflow.
+
+* Formatting.
+
+* Adding script to find new packages from raw ckan dump of packages.
+
 ## v0.5.0 (2026-09-16)
 
 ### New
