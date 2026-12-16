@@ -814,13 +814,21 @@ def extract_experiment(experiments_data, package):
         # Add runs if present
         if "runs" in package:
             keep_runs = []
+            # This checks the "tar" format runs. We think the ONT read files we
+            # want for assembly have "fastq_pass" in the file name. If that is
+            # True, and the platform is "OXFORD_NANOPORE", we manually change
+            # the file_format to fastq and keep the package. All other runs
+            # with file_format "tar" are dropped. None of this is reported
+            # except in the stderr. See
+            # https://github.com/TomHarrop/atol-bpa-datamapper/issues/52
             for run in package["runs"]:
-                if (
-                    experiment.get("platform") == "OXFORD_NANOPORE"
-                    and run.get("file_format") == "tar"
-                ):
-                    if "fastq_pass" not in run.get("file_name"):
-                        logger.warning(f"Skipping run {run.get("bpa_resource_id")}")
+                if run.get("file_format") == "tar":
+                    if not experiment.get(
+                        "platform"
+                    ) == "OXFORD_NANOPORE" or "fastq_pass" not in run.get("file_name"):
+                        logger.warning(
+                            f"Skipping run {run.get("bpa_resource_id")} because file_format is tar"
+                        )
                         continue
                     else:
                         logger.warning(
