@@ -7,7 +7,7 @@ from time import sleep
 import urllib
 
 import requests
-from requests.adapters import HTTPAdapter, Retry
+from requests.adapters import HTTPAdapter
 from snakemake.logging import logger
 
 
@@ -39,15 +39,7 @@ _endpoints = {
 def main():
 
     s = requests.Session()
-    retries = Retry(
-        total=3,
-        backoff_factor=30,
-        status_forcelist=[504],
-        allowed_methods=["POST", "GET"],
-        raise_on_redirect=False,
-        raise_on_status=False,
-    )
-    s.mount("https://", HTTPAdapter(max_retries=retries))
+    s.mount("https://", HTTPAdapter())
 
     request_header = snakemake.params["auth_header"]
 
