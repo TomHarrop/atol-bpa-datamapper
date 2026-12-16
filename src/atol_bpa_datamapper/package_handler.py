@@ -93,7 +93,9 @@ class BpaBase(dict):
                 value = value[0]
 
             # skip None values and empty strings
-            if value is None or (isinstance(value, str) and value.upper() in null_values):
+            if value is None or (
+                isinstance(value, str) and value.upper() in null_values
+            ):
                 continue
             # return the first item if there is no controlled vocab
             if not accepted_values:

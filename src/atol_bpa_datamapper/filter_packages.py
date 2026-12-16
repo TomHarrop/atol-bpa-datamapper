@@ -15,10 +15,14 @@ def main():
     setup_logger(args.log_level)
 
     package_level_map = MetadataMap(
-        args.package_field_mapping_file, args.value_mapping_file, args.sanitization_config_file
+        args.package_field_mapping_file,
+        args.value_mapping_file,
+        args.sanitization_config_file,
     )
     resource_level_map = MetadataMap(
-        args.resource_field_mapping_file, args.value_mapping_file, args.sanitization_config_file
+        args.resource_field_mapping_file,
+        args.value_mapping_file,
+        args.sanitization_config_file,
     )
 
     input_data = read_input(args.input)
@@ -47,6 +51,7 @@ def main():
     n_kept = 0
 
     with OutputWriter(args.output, args.dry_run) as output_writer:
+
         for package in input_data:
 
             # debugging

@@ -1756,6 +1756,10 @@
                 ".fastq.gz",
                 "fastq",
                 "fastq.qz"
+            ],
+            "tar": [
+                "tar",
+                "tar.gz"
             ]
         }
     }

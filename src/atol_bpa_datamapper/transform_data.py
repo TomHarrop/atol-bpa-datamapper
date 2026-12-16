@@ -813,7 +813,23 @@ def extract_experiment(experiments_data, package):
 
         # Add runs if present
         if "runs" in package:
-            experiment["runs"] = package["runs"]
+            keep_runs = []
+            for run in package["runs"]:
+                if (
+                    experiment.get("platform") == "OXFORD_NANOPORE"
+                    and run.get("file_format") == "tar"
+                ):
+                    if "fastq_pass" not in run.get("file_name"):
+                        logger.warning(f"Skipping run {run.get("bpa_resource_id")}")
+                        continue
+                    else:
+                        logger.warning(
+                            f"Set file_format for {run.get("bpa_resource_id")} to fastq"
+                        )
+                        run["file_format"] = "fastq"
+                keep_runs.append(run)
+
+            experiment["runs"] = keep_runs
         else:
             experiment["runs"] = []
 
