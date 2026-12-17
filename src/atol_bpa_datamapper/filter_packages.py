@@ -98,7 +98,10 @@ def main():
                 package.decisions["kept_resources"] = False
                 package.keep = False
 
-            decision_log[package.id] = package.decisions
+            decision_log[package.id] = {
+                "scientific_name": package.get("scientific_name"),
+                **package.decisions,
+            }
 
             if package.keep:
                 n_kept += 1

@@ -10,7 +10,10 @@ if (exists("snakemake")) {
 
   decision_log_file <- snakemake@input[["decision_log"]]
   dropped_experiments_file <- snakemake@input[["dropped_experiments"]]
-  samples_bulk_import_derived_response_file <- snakemake@input[["response"]]
+  vocab_file <- snakemake@input[["vocab"]]
+
+  rejection_counts_file <- snakemake@output[["rejection_counts"]]
+  rejection_lists_dir <- snakemake@output[["rejection_lists"]]
 } else {
   args <- commandArgs(trailingOnly = TRUE)
 
@@ -32,8 +35,15 @@ if (exists("snakemake")) {
     c("src", "atol_bpa_datamapper", "config", "value_mapping_bpa_to_atol.json"),
     collapse = "/"
   )
+  rejection_counts_file <- paste(
+    c("results", results_dir, "filter_packages", "rejection_counts.csv.gz"),
+    collapse = "/"
+  )
+  rejection_lists_dir <- paste(
+    c("results", results_dir, "filter_packages", "rejected_package_lists"),
+    collapse = "/"
+  )
 }
-
 
 # read the config
 vocab_json <- fromJSON(vocab_file, flatten = TRUE)
@@ -57,9 +67,16 @@ decision_log <- fread(cmd = paste("gzip -dc", decision_log_file))
 setkey(decision_log, id)
 
 # decision
-decision_plus_layout <- merge(decision_log, dropped_experiments, all.x = TRUE, all.y = FALSE)
-decision_plus_layout[reason == "illumina_no_layout", library_layout_accepted := FALSE]
-decision_plus_layout[library_layout_accepted == FALSE]
+decision_plus_layout <- merge(
+  decision_log,
+  dropped_experiments,
+  all.x = TRUE,
+  all.y = FALSE
+)
+decision_plus_layout[
+  reason == "illumina_no_layout",
+  library_layout_accepted := FALSE
+]
 decision_plus_layout[, reason := NULL]
 
 # analyse the number of fails per initiative
@@ -71,6 +88,7 @@ sdc <- c(
   ], "kept_resources"
 )
 
+# count rejections
 rejection_counts <- decision_plus_layout[
   bioplatforms_project_id %in% bpa_project_ids & data_context_accepted == TRUE
 ][
@@ -86,3 +104,47 @@ setnames(
   names(rejection_counts),
   sub("_accepted", "_rejected", names(rejection_counts))
 )
+
+# list rejected packages
+decision_long <- melt(
+  decision_plus_layout[
+    bioplatforms_project_id %in% bpa_project_ids & data_context_accepted == TRUE
+  ],
+  id.vars = c("id", "scientific_name", "taxon_id", "bioplatforms_project_id"),
+  measure.vars = sdc
+)
+decision_long[
+  value == FALSE,
+  reason := sub("_accepted", "_rejected", variable)
+]
+decision_long[
+  reason == "kept_resources",
+  reason := "no_kept_resources"
+]
+package_list <- dcast(
+  decision_long[
+    value == FALSE
+  ],
+  bioplatforms_project_id + id + scientific_name + taxon_id ~ .,
+  value.var = "reason", fun.aggregate = paste, collapse = ","
+)
+
+setnames(package_list, ".", "reasons")
+package_list_list <- split(
+  package_list,
+  by = "bioplatforms_project_id",
+  keep.by = FALSE
+)
+
+# write outputs
+fwrite(rejection_counts, rejection_counts_file)
+
+if (!dir.exists(rejection_lists_dir)) {
+  dir.create(rejection_lists_dir)
+}
+
+lapply(names(package_list_list), function(x) {
+  fwrite(package_list_list[[x]], paste0(rejection_lists_dir, "/", x, ".csv.gz"))
+})
+
+sessionInfo()
