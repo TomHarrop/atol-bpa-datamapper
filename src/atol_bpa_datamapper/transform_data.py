@@ -823,9 +823,10 @@ def extract_experiment(experiments_data, package):
             # https://github.com/TomHarrop/atol-bpa-datamapper/issues/52
             for run in package["runs"]:
                 if run.get("file_format") == "tar":
-                    if not experiment.get(
-                        "platform"
-                    ) == "OXFORD_NANOPORE" or "fastq_pass" not in run.get("file_name"):
+                    if not (
+                        experiment.get("platform") == "OXFORD_NANOPORE"
+                        and "fastq_pass" in run.get("file_name")
+                    ):
                         logger.warning(
                             f"Skipping run {run.get("bpa_resource_id")} because file_format is tar"
                         )
@@ -1058,6 +1059,10 @@ def main():
         if args.experiments_output:
             logger.info(f"Writing experiments data to {args.experiments_output}")
             write_json(experiments_data, args.experiments_output)
+
+        if args.dropped_experiments:
+            logger.info(f"Writing dropped_experiments to {args.dropped_experiments}")
+            write_json(dropped_experiments, args.dropped_experiments)
 
         # write specimen outputs
         if args.specimens_output:

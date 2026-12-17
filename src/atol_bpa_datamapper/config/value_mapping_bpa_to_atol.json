@@ -1738,6 +1738,11 @@
             "restricted access": [
                 "restricted access"
             ]
+        },
+        "specimen_id": {
+            "null": [
+                null
+            ]
         }
     },
     "runs": {
@@ -1760,6 +1765,13 @@
             "tar": [
                 "tar",
                 "tar.gz"
+            ]
+        }
+    },
+    "organism": {
+        "taxon_id": {
+            "null": [
+                null
             ]
         }
     }
