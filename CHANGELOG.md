@@ -1,5 +1,11 @@
 # Changelog
 
+## (unreleased)
+
+### Fix
+
+* Remove hard-coded Canopy URLs from workflow.
+
 ## v0.6.0 (2026-12-18)
 
 ### New
