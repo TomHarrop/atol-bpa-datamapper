@@ -183,11 +183,13 @@ class BpaBase(dict):
             )
 
             null_values = metadata_map.sanitization_config.get("null_values")
-            
+
             # Manual overrides for taxon_id and specimen_id. See
             # https://github.com/TomHarrop/atol-bpa-datamapper/issues/51#issuecomment-7792458214
             if atol_field == "taxon_id":
-                if value is None or value in null_values:
+                if value is None or (
+                    isinstance(value, str) and value.upper() in null_values
+                ):
                     keep = False
                 else:
                     try:
@@ -197,7 +199,9 @@ class BpaBase(dict):
                         keep = False
 
             if atol_field == "specimen_id":
-                if value is None or value in null_values:
+                if value is None or (
+                    isinstance(value, str) and value.upper() in null_values
+                ):
                     keep = False
 
             # record the field that was used in the bpa data
