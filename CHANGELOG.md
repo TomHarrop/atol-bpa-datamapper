@@ -1,5 +1,31 @@
 # Changelog
 
+## (unreleased)
+
+### New
+
+* Script for reporting metadata issues to PMs Fixes #51.
+
+### Changes
+
+* Update logic for #52.
+
+* Manually change TAR format to FASTQ for ONT Runs with fastq_pass in the name. Fixes #52.
+
+### Fix
+
+* Don't retry on 504 (fixes #50)
+
+### Other
+
+* Merge pull request #54 from TomHarrop/metadata_issue_handling.
+
+  Metadata issue handling
+
+* Hard-code taxon_id and specimen_id checking into the filter step. Addresses #51.
+
+* Check for ILLUMINA libraries with no library_layout during transform. Fixes #53.
+
 ## v0.5.1 (2026-11-09)
 
 ### Changes
