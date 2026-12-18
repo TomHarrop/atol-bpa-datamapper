@@ -24,8 +24,10 @@ def get_request_body(json_file: str) -> Generator[dict[str, str]]:
     return json.loads(f.read())
 
 
-# FIXME. Hard coded defaults for now.
-_api_url = "https://api.atol.test.biocommons.org.au/api/v1/"
+_api_url = os.getenv("CANOPY_BASE_URL")
+if _api_url is None:
+    raise EnvironmentError("Set the CANOPY_BASE_URL environment variable")
+
 
 _endpoints = {
     "experiments_bulk_import": ("/api/v1/experiments/bulk-import", "POST"),

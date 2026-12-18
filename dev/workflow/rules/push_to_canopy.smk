@@ -31,18 +31,17 @@ def check_env_var(env_var_name: str) -> str:
     return env_var_value
 
 
-# FIXME. Hard coded defaults for now.
-_api_url = "https://api.atol.test.biocommons.org.au/api/v1/"
-
-# login once per run, dodgy?
+# log in to Canopy
+_api_url = check_env_var("CANOPY_BASE_URL")
 _auth_header = canopy_login(
     check_env_var("CANOPY_USERNAME"), check_env_var("CANOPY_PASSWORD")
 )
 
 
 envvars:
-    "CANOPY_USERNAME",
+    "CANOPY_BASE_URL",
     "CANOPY_PASSWORD",
+    "CANOPY_USERNAME",
 
 
 rule experiments_bulk_import:
