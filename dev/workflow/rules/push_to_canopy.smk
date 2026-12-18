@@ -10,7 +10,7 @@ from os import getenv
 def canopy_login(canopy_username: str, canopy_password: str) -> str:
     # log in to API
     login = requests.post(
-        urllib.parse.urljoin(_api_url, "auth/login"),
+        urllib.parse.urljoin(_api_url + "/", "auth/login"),
         data={"username": canopy_username, "password": canopy_password},
     )
 

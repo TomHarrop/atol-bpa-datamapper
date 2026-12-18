@@ -3,6 +3,7 @@
 from collections.abc import Generator
 import gzip
 import json
+import os
 from time import sleep
 import urllib
 
@@ -53,7 +54,7 @@ def main():
         snakemake.params["endpoint"], (None, None)
     )
 
-    request_url = urllib.parse.urljoin(_api_url, endpoint_url)
+    request_url = urllib.parse.urljoin(_api_url + "/", endpoint_url)
 
     if request_type == "GET":
         raise NotImplementedError("TODO: implement GET")
