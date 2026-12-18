@@ -86,6 +86,9 @@ rule transform_data:
         experiments_output=Path(
             result_path, "transform_data", "experiments_output.json.gz"
         ),
+        dropped_experiments=Path(
+            result_path, "transform_data", "dropped_experiments.json.gz"
+        ),
         specimens_output=Path(result_path, "transform_data", "specimens_output.json.gz"),
         specimen_conflicts=Path(
             result_path, "transform_data", "specimen_conflicts.json.gz"
@@ -113,6 +116,7 @@ rule transform_data:
         "--organism_package_map {output.organism_package_map} "
         "--organism_ignored_fields {params.organism_ignored_fields} "
         "--experiments_output {output.experiments_output} "
+        "--dropped_experiments {output.dropped_experiments} "
         "--specimens_output {output.specimens_output} "
         "--specimen_conflicts {output.specimen_conflicts} "
         "--specimen_package_map {output.specimen_package_map} "

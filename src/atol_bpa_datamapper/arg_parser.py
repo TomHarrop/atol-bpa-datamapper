@@ -70,6 +70,11 @@ def parse_args_for_transform():
     )
 
     transform_group.add_argument(
+        "--dropped_experiments",
+        help="JSON file to record dropped experimentes and a reason",
+    )
+
+    transform_group.add_argument(
         "--specimens_output",
     )
 

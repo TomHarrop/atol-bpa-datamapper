@@ -554,7 +554,7 @@ class SpecimenTransformer(EntityTransformer):
 
     def _nest(self, root, entity_key, value):
         """
-        Handle multiple fields in the specimen key 
+        Handle multiple fields in the specimen key
 
         For single key fields, stores directly as root[key] = value.
         For multiple key fields (tuple), creates nested structure:
@@ -597,7 +597,7 @@ class SpecimenTransformer(EntityTransformer):
 
         for i, rule in enumerate(rules):
             rp = rule.get("platform")
-            rls =rule.get("library_strategy")
+            rls = rule.get("library_strategy")
 
             # Skip rule if it requires platform but we don't have one
             if rp is not None and platform is None:
@@ -779,33 +779,66 @@ class SpecimenTransformer(EntityTransformer):
 def extract_experiment(experiments_data, package):
 
     logger.debug(f"Processing package: {package}")
+
     try:
+
         # Skip if no experiment section
         if "experiment" not in package:
             logger.warning(f"No experiment section found in package, skipping")
-            return
+            return (None, "no_experiment_section")
 
         # Create experiment object with all experiment fields
         experiment = package["experiment"].copy()
 
-        # Skip if no bpa_sample_id in sample section
-        if "sample" not in package or "bpa_sample_id" not in package["sample"]:
-            logger.warning(f"No bpa_sample_id found in package, skipping")
-            return
-
-        bpa_sample_id = package["sample"]["bpa_sample_id"]
-
         # Skip if no bpa_package_id
         if "bpa_package_id" not in experiment:
             logger.warning(f"No bpa_package_id found in experiment, skipping")
-            return
+            return (None, "no_bpa_package_id")
 
         # Get the bpa_package_id to use as key
         bpa_package_id = experiment["bpa_package_id"]
 
+        # Skip if no bpa_sample_id in sample section
+        if "sample" not in package or "bpa_sample_id" not in package["sample"]:
+            logger.warning(f"No bpa_sample_id found in package, skipping")
+            return (bpa_package_id, "no_bpa_sample_id")
+
+        bpa_sample_id = package["sample"]["bpa_sample_id"]
+
+        # Drop Illumina packages with no library_layout
+        if experiment.get("platform") == "ILLUMINA" and experiment.get(
+            "library_layout"
+        ) not in ["PAIRED", "SINGLE"]:
+            return (bpa_package_id, "illumina_no_layout")
+
         # Add runs if present
         if "runs" in package:
-            experiment["runs"] = package["runs"]
+            keep_runs = []
+            # This checks the "tar" format runs. We think the ONT read files we
+            # want for assembly have "fastq_pass" in the file name. If that is
+            # True, and the platform is "OXFORD_NANOPORE", we manually change
+            # the file_format to fastq and keep the package. All other runs
+            # with file_format "tar" are dropped. None of this is reported
+            # except in the stderr. See
+            # https://github.com/TomHarrop/atol-bpa-datamapper/issues/52
+            for run in package["runs"]:
+                if run.get("file_format") == "tar":
+                    if not (
+                        experiment.get("platform") == "OXFORD_NANOPORE"
+                        and "fastq_pass" in run.get("file_name")
+                    ):
+                        logger.warning(
+                            f"Skipping run {run.get("bpa_resource_id")} because file_format is tar"
+                        )
+                        continue
+                    else:
+                        logger.warning(
+                            f"Set file_format for {run.get("bpa_resource_id")} to fastq"
+                        )
+                        run["file_format"] = "fastq"
+                keep_runs.append(run)
+
+            experiment["runs"] = keep_runs
         else:
             experiment["runs"] = []
 
@@ -816,8 +849,12 @@ def extract_experiment(experiments_data, package):
         experiments_data[bpa_package_id] = experiment
     except json.JSONDecodeError:
         logger.error("Invalid JSON, skipping")
+        return (None, None)
     except Exception as e:
         logger.error(f"Error processing package: {str(e)}")
+        return (None, None)
+
+    return (bpa_package_id, None)
 
 
 def _load_specimen_ignored_fields_config():
@@ -946,8 +983,10 @@ def main():
     n_processed_specimens = 0
 
     experiments_data = {}
+    dropped_experiments = {}
 
     for package in input_data:
+
         package_id = package.get("id", "unknown")
         logger.debug(f"Processing package {package_id}")
         n_packages += 1
@@ -961,8 +1000,13 @@ def main():
         if specimen_transformer.process_package(package):
             n_processed_specimens += 1
 
-        extract_experiment(experiments_data, package)
-        n_processed_experiments += 1
+        bpa_package_id, reason = extract_experiment(experiments_data, package)
+
+        if reason:
+            dropped_experiments[bpa_package_id] = reason
+
+        else:
+            n_processed_experiments += 1
 
     logger.info(f"Processed {n_packages} packages")
     logger.info(f"Extracted sample data from {n_processed_samples} packages")
@@ -1016,6 +1060,10 @@ def main():
             logger.info(f"Writing experiments data to {args.experiments_output}")
             write_json(experiments_data, args.experiments_output)
 
+        if args.dropped_experiments:
+            logger.info(f"Writing dropped_experiments to {args.dropped_experiments}")
+            write_json(dropped_experiments, args.dropped_experiments)
+
         # write specimen outputs
         if args.specimens_output:
             logger.info(f"Writing specimens to {args.specimens_output}")
@@ -1054,7 +1102,9 @@ def main():
     logger.info(f"Found {n_organism_conflicts} organisms with conflicts")
     logger.info(f"Found {len(experiments_data)} experiments")
     logger.info(f"Found {len(specimen_results['unique_specimens'])} unique specimens")
-    logger.info(f"Found {len(specimen_results['specimen_conflicts'])} specimens with conflicts")
+    logger.info(
+        f"Found {len(specimen_results['specimen_conflicts'])} specimens with conflicts"
+    )
 
 
 if __name__ == "__main__":
